@@ -1,0 +1,1 @@
+-- Migration para validar que o PostgreSQL, datasource e o Flyway estão integrados corretamente.
