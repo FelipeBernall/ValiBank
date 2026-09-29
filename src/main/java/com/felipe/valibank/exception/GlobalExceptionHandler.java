@@ -1,0 +1,38 @@
+package com.felipe.valibank.exception;
+
+import com.felipe.valibank.cliente.exception.ClienteJaExisteException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiErrorResponse> handleValidation(MethodArgumentNotValidException exception) {
+        List<String> erros = exception.getBindingResult().getFieldErrors().stream()
+                .map(this::formatarErro)
+                .toList();
+        return resposta(HttpStatus.BAD_REQUEST, "Dados da requisição são inválidos", erros);
+    }
+
+    @ExceptionHandler(ClienteJaExisteException.class)
+    public ResponseEntity<ApiErrorResponse> handleClienteJaExiste(ClienteJaExisteException exception) {
+        return resposta(HttpStatus.CONFLICT, exception.getMessage(), List.of());
+    }
+
+    private String formatarErro(FieldError erro) {
+        return erro.getField() + ": " + erro.getDefaultMessage();
+    }
+
+    private ResponseEntity<ApiErrorResponse> resposta(HttpStatus status, String mensagem, List<String> erros) {
+        ApiErrorResponse response = new ApiErrorResponse(OffsetDateTime.now(), status.value(), mensagem, erros);
+        return ResponseEntity.status(status).body(response);
+    }
+}
