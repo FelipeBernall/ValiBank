@@ -22,7 +22,8 @@ public record ClienteRequest(
         String email,
 
         @NotBlank(message = "telefone é obrigatório")
-        @Pattern(regexp = "^[0-9+()\\s-]{8,20}$", message = "telefone deve ser válido")
+        @Pattern(regexp = "^[0-9() \\-]+$", message = "telefone deve conter apenas números, espaços, parênteses ou hífens")
+        @Pattern(regexp = "^(?:[() \\-]*[0-9]){10,11}[() \\-]*$", message = "telefone deve conter 10 ou 11 dígitos")
         String telefone,
 
         @NotNull(message = "data de nascimento é obrigatória")

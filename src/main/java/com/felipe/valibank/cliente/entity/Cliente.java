@@ -34,7 +34,7 @@ public class Cliente {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 11)
     private String telefone;
 
     @Column(name = "data_nascimento", nullable = false)

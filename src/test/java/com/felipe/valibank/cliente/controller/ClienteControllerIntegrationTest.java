@@ -17,6 +17,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @Testcontainers
 @SpringBootTest
@@ -50,13 +51,15 @@ class ClienteControllerIntegrationTest {
     void deveCadastrarClienteValidoEPersistirNoBanco() throws Exception {
         mockMvc.perform(post("/api/clientes")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(payload("maria@email.com", "529.982.247-25")))
+                        .content(payload("maria@email.com", "529.982.247-25", "(11) 99999-9999")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.nome").value("Maria Silva"))
+                .andExpect(jsonPath("$.telefone").value("11999999999"))
                 .andExpect(jsonPath("$.dataCadastro").exists());
 
-        org.assertj.core.api.Assertions.assertThat(clienteRepository.count()).isEqualTo(1);
+        assertThat(clienteRepository.count()).isEqualTo(1);
+        assertThat(clienteRepository.findAll().getFirst().getTelefone()).isEqualTo("11999999999");
     }
 
     @Test
@@ -95,9 +98,31 @@ class ClienteControllerIntegrationTest {
                 .andExpect(jsonPath("$.erros").isArray());
     }
 
+    @Test
+    void deveRetornarBadRequestParaTelefoneComQuantidadeInvalidaDeDigitos() throws Exception {
+        mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload("maria@email.com", "529.982.247-25", "(11) 9999-999")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erros").value(org.hamcrest.Matchers.hasItem("telefone: telefone deve conter 10 ou 11 dígitos")));
+    }
+
+    @Test
+    void deveRetornarBadRequestParaTelefoneComCaractereNaoPermitido() throws Exception {
+        mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload("maria@email.com", "529.982.247-25", "11.99999-9999")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erros").value(org.hamcrest.Matchers.hasItem("telefone: telefone deve conter apenas números, espaços, parênteses ou hífens")));
+    }
+
     private String payload(String email, String cpf) {
+        return payload(email, cpf, "11999999999");
+    }
+
+    private String payload(String email, String cpf, String telefone) {
         return """
-                {"nome":"Maria Silva","cpf":"%s","email":"%s","telefone":"11999999999","dataNascimento":"1990-01-01"}
-                """.formatted(cpf, email);
+                {"nome":"Maria Silva","cpf":"%s","email":"%s","telefone":"%s","dataNascimento":"1990-01-01"}
+                """.formatted(cpf, email, telefone);
     }
 }

@@ -24,10 +24,11 @@ public class ClienteService {
     public ClienteResponse cadastrar(ClienteRequest request) {
         String cpf = normalizarCpf(request.cpf());
         String email = request.email().trim().toLowerCase();
+        String telefone = normalizarTelefone(request.telefone());
 
         validarDuplicidade(cpf, email);
         Cliente cliente = clienteMapper.toEntity(new ClienteRequest(
-                request.nome().trim(), cpf, email, request.telefone().trim(), request.dataNascimento()
+                request.nome().trim(), cpf, email, telefone, request.dataNascimento()
         ));
 
         try {
@@ -51,5 +52,9 @@ public class ClienteService {
 
     private String normalizarCpf(String cpf) {
         return cpf.replaceAll("\\D", "");
+    }
+
+    private String normalizarTelefone(String telefone) {
+        return telefone.replaceAll("\\D", "");
     }
 }
