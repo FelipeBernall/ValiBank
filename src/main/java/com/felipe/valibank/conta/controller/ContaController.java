@@ -1,0 +1,29 @@
+package com.felipe.valibank.conta.controller;
+
+import com.felipe.valibank.conta.documentation.ContaApi;
+import com.felipe.valibank.conta.dto.request.ContaRequest;
+import com.felipe.valibank.conta.dto.response.ContaResponse;
+import com.felipe.valibank.conta.service.ContaService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/contas")
+@RequiredArgsConstructor
+public class ContaController implements ContaApi {
+
+    private final ContaService contaService;
+
+    @Override
+    @PostMapping
+    public ResponseEntity<ContaResponse> abrir(@Valid @RequestBody ContaRequest request) {
+        ContaResponse response = contaService.abrir(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+}
