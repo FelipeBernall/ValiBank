@@ -11,8 +11,15 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 
-@Tag(name = "Contas", description = "Operações de abertura de contas")
+@Tag(name = "Contas", description = "Operações de abertura e consulta de contas")
 public interface ContaApi {
+
+    @Operation(summary = "Consulta uma conta pelo identificador")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Conta encontrada"),
+            @ApiResponse(responseCode = "404", description = "Conta não encontrada", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    ResponseEntity<ContaResponse> consultar(Long id);
 
     @Operation(summary = "Abre uma conta para um cliente")
     @ApiResponses({

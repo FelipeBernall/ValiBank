@@ -3,6 +3,7 @@ package com.felipe.valibank.exception;
 import com.felipe.valibank.cliente.exception.ClienteNaoEncontradoException;
 import com.felipe.valibank.cliente.exception.ClienteJaExisteException;
 import com.felipe.valibank.conta.exception.ContaJaExisteException;
+import com.felipe.valibank.conta.exception.ContaNaoEncontradaException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -37,6 +38,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ContaJaExisteException.class)
     public ResponseEntity<ApiErrorResponse> handleContaJaExiste(ContaJaExisteException exception) {
         return resposta(HttpStatus.CONFLICT, exception.getMessage(), List.of());
+    }
+
+    @ExceptionHandler(ContaNaoEncontradaException.class)
+    public ResponseEntity<ApiErrorResponse> handleContaNaoEncontrada(ContaNaoEncontradaException exception) {
+        return resposta(HttpStatus.NOT_FOUND, exception.getMessage(), List.of());
     }
 
     private String formatarErro(FieldError erro) {
