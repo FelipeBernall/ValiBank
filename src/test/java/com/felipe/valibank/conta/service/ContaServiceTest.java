@@ -8,6 +8,7 @@ import com.felipe.valibank.conta.dto.response.ContaResponse;
 import com.felipe.valibank.conta.entity.Conta;
 import com.felipe.valibank.conta.entity.StatusConta;
 import com.felipe.valibank.conta.exception.ContaJaExisteException;
+import com.felipe.valibank.conta.exception.ContaNaoEncontradaException;
 import com.felipe.valibank.conta.mapper.ContaMapper;
 import com.felipe.valibank.conta.repository.ContaRepository;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,27 @@ class ContaServiceTest {
     private ContaMapper contaMapper;
     @InjectMocks
     private ContaService contaService;
+
+    @Test
+    void deveConsultarContaExistente() {
+        Conta conta = new Conta();
+        ContaResponse response = new ContaResponse(10L, 1000001L, BigDecimal.TEN, StatusConta.ATIVA, OffsetDateTime.now(), 1L);
+        when(contaRepository.findById(10L)).thenReturn(Optional.of(conta));
+        when(contaMapper.toResponse(conta)).thenReturn(response);
+
+        ContaResponse resultado = contaService.consultar(10L);
+
+        assertThat(resultado).isEqualTo(response);
+    }
+
+    @Test
+    void deveImpedirConsultaDeContaInexistente() {
+        when(contaRepository.findById(10L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> contaService.consultar(10L))
+                .isInstanceOf(ContaNaoEncontradaException.class)
+                .hasMessage("Conta não encontrada: 10");
+    }
 
     @Test
     void deveAbrirContaParaClienteExistenteComDadosIniciais() {
