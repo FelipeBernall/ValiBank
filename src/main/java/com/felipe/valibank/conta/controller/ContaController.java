@@ -8,6 +8,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,6 +21,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class ContaController implements ContaApi {
 
     private final ContaService contaService;
+
+    @Override
+    @GetMapping("/{id}")
+    public ResponseEntity<ContaResponse> consultar(@PathVariable Long id) {
+        return ResponseEntity.ok(contaService.consultar(id));
+    }
 
     @Override
     @PostMapping

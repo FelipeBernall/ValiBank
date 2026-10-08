@@ -2,6 +2,7 @@ package com.felipe.valibank.conta.controller;
 
 import com.felipe.valibank.cliente.entity.Cliente;
 import com.felipe.valibank.cliente.repository.ClienteRepository;
+import com.felipe.valibank.conta.entity.Conta;
 import com.felipe.valibank.conta.entity.StatusConta;
 import com.felipe.valibank.conta.repository.ContaRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,8 +19,11 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -53,6 +57,34 @@ class ContaControllerIntegrationTest {
     void limparBanco() {
         contaRepository.deleteAll();
         clienteRepository.deleteAll();
+    }
+
+    @Test
+    void deveConsultarContaExistente() throws Exception {
+        Cliente cliente = clienteRepository.save(cliente());
+        Conta conta = contaRepository.save(Conta.builder()
+                .cliente(cliente)
+                .numero(1000001L)
+                .saldo(new BigDecimal("150.50"))
+                .status(StatusConta.ATIVA)
+                .dataAbertura(OffsetDateTime.now())
+                .build());
+
+        mockMvc.perform(get("/api/contas/{id}", conta.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(conta.getId()))
+                .andExpect(jsonPath("$.numero").value(1000001))
+                .andExpect(jsonPath("$.saldo").value(150.50))
+                .andExpect(jsonPath("$.status").value("ATIVA"))
+                .andExpect(jsonPath("$.dataAbertura").exists())
+                .andExpect(jsonPath("$.clienteId").value(cliente.getId()));
+    }
+
+    @Test
+    void deveRetornarNotFoundParaContaInexistente() throws Exception {
+        mockMvc.perform(get("/api/contas/{id}", 999L))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.mensagem").value("Conta não encontrada: 999"));
     }
 
     @Test

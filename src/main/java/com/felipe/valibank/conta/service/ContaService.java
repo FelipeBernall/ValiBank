@@ -8,6 +8,7 @@ import com.felipe.valibank.conta.dto.response.ContaResponse;
 import com.felipe.valibank.conta.entity.Conta;
 import com.felipe.valibank.conta.entity.StatusConta;
 import com.felipe.valibank.conta.exception.ContaJaExisteException;
+import com.felipe.valibank.conta.exception.ContaNaoEncontradaException;
 import com.felipe.valibank.conta.mapper.ContaMapper;
 import com.felipe.valibank.conta.repository.ContaRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,12 @@ public class ContaService {
     private final ContaRepository contaRepository;
     private final ClienteRepository clienteRepository;
     private final ContaMapper contaMapper;
+
+    public ContaResponse consultar(Long id) {
+        Conta conta = contaRepository.findById(id)
+                .orElseThrow(() -> new ContaNaoEncontradaException(id));
+        return contaMapper.toResponse(conta);
+    }
 
     @Transactional
     public ContaResponse abrir(ContaRequest request) {
