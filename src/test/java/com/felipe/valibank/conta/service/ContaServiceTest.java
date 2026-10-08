@@ -8,9 +8,13 @@ import com.felipe.valibank.conta.dto.response.ContaResponse;
 import com.felipe.valibank.conta.entity.Conta;
 import com.felipe.valibank.conta.entity.StatusConta;
 import com.felipe.valibank.conta.exception.ContaJaExisteException;
+import com.felipe.valibank.conta.exception.ContaInativaException;
 import com.felipe.valibank.conta.exception.ContaNaoEncontradaException;
 import com.felipe.valibank.conta.mapper.ContaMapper;
 import com.felipe.valibank.conta.repository.ContaRepository;
+import com.felipe.valibank.movimentacao.entity.Movimentacao;
+import com.felipe.valibank.movimentacao.entity.TipoMovimentacao;
+import com.felipe.valibank.movimentacao.repository.MovimentacaoRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -38,8 +42,57 @@ class ContaServiceTest {
     private ClienteRepository clienteRepository;
     @Mock
     private ContaMapper contaMapper;
+    @Mock
+    private MovimentacaoRepository movimentacaoRepository;
     @InjectMocks
     private ContaService contaService;
+
+    @Test
+    void deveDepositarEmContaAtivaERegistrarMovimentacao() {
+        Conta conta = new Conta();
+        conta.setSaldo(new BigDecimal("100.00"));
+        conta.setStatus(StatusConta.ATIVA);
+        ContaResponse response = new ContaResponse(10L, 1000001L, new BigDecimal("150.50"), StatusConta.ATIVA, OffsetDateTime.now(), 1L);
+        when(contaRepository.findById(10L)).thenReturn(Optional.of(conta));
+        when(contaMapper.toResponse(conta)).thenReturn(response);
+
+        ContaResponse resultado = contaService.depositar(10L, new BigDecimal("50.50"));
+
+        ArgumentCaptor<Movimentacao> movimentacaoCaptor = ArgumentCaptor.forClass(Movimentacao.class);
+        verify(movimentacaoRepository).save(movimentacaoCaptor.capture());
+        assertThat(resultado).isEqualTo(response);
+        assertThat(conta.getSaldo()).isEqualByComparingTo("150.50");
+        assertThat(movimentacaoCaptor.getValue().getConta()).isSameAs(conta);
+        assertThat(movimentacaoCaptor.getValue().getTipo()).isEqualTo(TipoMovimentacao.DEPOSITO);
+        assertThat(movimentacaoCaptor.getValue().getValor()).isEqualByComparingTo("50.50");
+        assertThat(movimentacaoCaptor.getValue().getDataMovimentacao()).isNotNull();
+    }
+
+    @Test
+    void deveImpedirDepositoEmContaInexistente() {
+        when(contaRepository.findById(10L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> contaService.depositar(10L, BigDecimal.TEN))
+                .isInstanceOf(ContaNaoEncontradaException.class)
+                .hasMessage("Conta não encontrada: 10");
+
+        verify(movimentacaoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveImpedirDepositoEmContaInativa() {
+        Conta conta = new Conta();
+        conta.setSaldo(BigDecimal.TEN);
+        conta.setStatus(StatusConta.INATIVA);
+        when(contaRepository.findById(10L)).thenReturn(Optional.of(conta));
+
+        assertThatThrownBy(() -> contaService.depositar(10L, BigDecimal.TEN))
+                .isInstanceOf(ContaInativaException.class)
+                .hasMessage("Conta inativa: 10");
+
+        assertThat(conta.getSaldo()).isEqualByComparingTo(BigDecimal.TEN);
+        verify(movimentacaoRepository, never()).save(any());
+    }
 
     @Test
     void deveConsultarContaExistente() {

@@ -5,6 +5,8 @@ import com.felipe.valibank.cliente.repository.ClienteRepository;
 import com.felipe.valibank.conta.entity.Conta;
 import com.felipe.valibank.conta.entity.StatusConta;
 import com.felipe.valibank.conta.repository.ContaRepository;
+import com.felipe.valibank.movimentacao.entity.TipoMovimentacao;
+import com.felipe.valibank.movimentacao.repository.MovimentacaoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,6 +47,8 @@ class ContaControllerIntegrationTest {
     private ContaRepository contaRepository;
     @Autowired
     private ClienteRepository clienteRepository;
+    @Autowired
+    private MovimentacaoRepository movimentacaoRepository;
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
@@ -55,8 +59,72 @@ class ContaControllerIntegrationTest {
 
     @BeforeEach
     void limparBanco() {
+        movimentacaoRepository.deleteAll();
         contaRepository.deleteAll();
         clienteRepository.deleteAll();
+    }
+
+    @Test
+    void deveDepositarEmContaAtivaERegistrarMovimentacao() throws Exception {
+        Conta conta = criarConta(StatusConta.ATIVA, new BigDecimal("100.00"));
+
+        mockMvc.perform(post("/api/contas/{id}/depositos", conta.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"valor\":50.50}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.saldo").value(150.50));
+
+        assertThat(contaRepository.findById(conta.getId()).orElseThrow().getSaldo())
+                .isEqualByComparingTo("150.50");
+        assertThat(movimentacaoRepository.count()).isEqualTo(1);
+        assertThat(movimentacaoRepository.findAll().getFirst())
+                .extracting(movimentacao -> movimentacao.getConta().getId(), movimentacao -> movimentacao.getTipo(), movimentacao -> movimentacao.getValor())
+                .containsExactly(conta.getId(), TipoMovimentacao.DEPOSITO, new BigDecimal("50.50"));
+    }
+
+    @Test
+    void deveRetornarBadRequestESemAlteracoesParaValorInvalido() throws Exception {
+        Conta conta = criarConta(StatusConta.ATIVA, new BigDecimal("100.00"));
+
+        mockMvc.perform(post("/api/contas/{id}/depositos", conta.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"valor\":0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erros").value(org.hamcrest.Matchers.hasItem("valor: valor deve ser maior que zero")));
+
+        mockMvc.perform(post("/api/contas/{id}/depositos", conta.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"valor\":-1.00}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erros").value(org.hamcrest.Matchers.hasItem("valor: valor deve ser maior que zero")));
+
+        assertThat(contaRepository.findById(conta.getId()).orElseThrow().getSaldo())
+                .isEqualByComparingTo("100.00");
+        assertThat(movimentacaoRepository.count()).isZero();
+    }
+
+    @Test
+    void deveRetornarNotFoundParaDepositoEmContaInexistente() throws Exception {
+        mockMvc.perform(post("/api/contas/{id}/depositos", 999L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"valor\":50.00}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.mensagem").value("Conta não encontrada: 999"));
+    }
+
+    @Test
+    void deveImpedirDepositoEmContaInativaSemAlteracoes() throws Exception {
+        Conta conta = criarConta(StatusConta.INATIVA, new BigDecimal("100.00"));
+
+        mockMvc.perform(post("/api/contas/{id}/depositos", conta.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"valor\":50.00}"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.mensagem").value("Conta inativa: " + conta.getId()));
+
+        assertThat(contaRepository.findById(conta.getId()).orElseThrow().getSaldo())
+                .isEqualByComparingTo("100.00");
+        assertThat(movimentacaoRepository.count()).isZero();
     }
 
     @Test
@@ -154,5 +222,16 @@ class ContaControllerIntegrationTest {
         cliente.setTelefone("11999999999");
         cliente.setDataNascimento(LocalDate.of(1990, 1, 1));
         return cliente;
+    }
+
+    private Conta criarConta(StatusConta status, BigDecimal saldo) {
+        Cliente cliente = clienteRepository.save(cliente());
+        return contaRepository.save(Conta.builder()
+                .cliente(cliente)
+                .numero(1000001L)
+                .saldo(saldo)
+                .status(status)
+                .dataAbertura(OffsetDateTime.now())
+                .build());
     }
 }
