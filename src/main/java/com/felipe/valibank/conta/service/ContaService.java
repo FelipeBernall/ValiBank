@@ -8,9 +8,13 @@ import com.felipe.valibank.conta.dto.response.ContaResponse;
 import com.felipe.valibank.conta.entity.Conta;
 import com.felipe.valibank.conta.entity.StatusConta;
 import com.felipe.valibank.conta.exception.ContaJaExisteException;
+import com.felipe.valibank.conta.exception.ContaInativaException;
 import com.felipe.valibank.conta.exception.ContaNaoEncontradaException;
 import com.felipe.valibank.conta.mapper.ContaMapper;
 import com.felipe.valibank.conta.repository.ContaRepository;
+import com.felipe.valibank.movimentacao.entity.Movimentacao;
+import com.felipe.valibank.movimentacao.entity.TipoMovimentacao;
+import com.felipe.valibank.movimentacao.repository.MovimentacaoRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -28,10 +32,32 @@ public class ContaService {
     private final ContaRepository contaRepository;
     private final ClienteRepository clienteRepository;
     private final ContaMapper contaMapper;
+    private final MovimentacaoRepository movimentacaoRepository;
 
     public ContaResponse consultar(Long id) {
         Conta conta = contaRepository.findById(id)
                 .orElseThrow(() -> new ContaNaoEncontradaException(id));
+        return contaMapper.toResponse(conta);
+    }
+
+    @Transactional
+    public ContaResponse depositar(Long id, BigDecimal valor) {
+        Conta conta = contaRepository.findById(id)
+                .orElseThrow(() -> new ContaNaoEncontradaException(id));
+
+        if (conta.getStatus() != StatusConta.ATIVA) {
+            throw new ContaInativaException(id);
+        }
+
+        conta.setSaldo(conta.getSaldo().add(valor));
+        movimentacaoRepository.save(Movimentacao.builder()
+                .conta(conta)
+                .tipo(TipoMovimentacao.DEPOSITO)
+                .valor(valor)
+                .dataMovimentacao(OffsetDateTime.now())
+                .build());
+
+        log.info("Depósito realizado na contaId={} no valor={}", id, valor);
         return contaMapper.toResponse(conta);
     }
 

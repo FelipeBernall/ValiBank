@@ -2,6 +2,7 @@ package com.felipe.valibank.conta.controller;
 
 import com.felipe.valibank.conta.documentation.ContaApi;
 import com.felipe.valibank.conta.dto.request.ContaRequest;
+import com.felipe.valibank.conta.dto.request.DepositoRequest;
 import com.felipe.valibank.conta.dto.response.ContaResponse;
 import com.felipe.valibank.conta.service.ContaService;
 import jakarta.validation.Valid;
@@ -26,6 +27,12 @@ public class ContaController implements ContaApi {
     @GetMapping("/{id}")
     public ResponseEntity<ContaResponse> consultar(@PathVariable Long id) {
         return ResponseEntity.ok(contaService.consultar(id));
+    }
+
+    @Override
+    @PostMapping("/{id}/depositos")
+    public ResponseEntity<ContaResponse> depositar(@PathVariable Long id, @Valid @RequestBody DepositoRequest request) {
+        return ResponseEntity.ok(contaService.depositar(id, request.valor()));
     }
 
     @Override

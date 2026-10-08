@@ -1,6 +1,7 @@
 package com.felipe.valibank.conta.documentation;
 
 import com.felipe.valibank.conta.dto.request.ContaRequest;
+import com.felipe.valibank.conta.dto.request.DepositoRequest;
 import com.felipe.valibank.conta.dto.response.ContaResponse;
 import com.felipe.valibank.exception.ApiErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -11,7 +12,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 
-@Tag(name = "Contas", description = "Operações de abertura e consulta de contas")
+@Tag(name = "Contas", description = "Operações de abertura, consulta e depósito em contas")
 public interface ContaApi {
 
     @Operation(summary = "Consulta uma conta pelo identificador")
@@ -20,6 +21,15 @@ public interface ContaApi {
             @ApiResponse(responseCode = "404", description = "Conta não encontrada", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     ResponseEntity<ContaResponse> consultar(Long id);
+
+    @Operation(summary = "Realiza um depósito em uma conta")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Depósito realizado"),
+            @ApiResponse(responseCode = "400", description = "Dados inválidos", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Conta não encontrada", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "422", description = "Conta inativa", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    ResponseEntity<ContaResponse> depositar(Long id, DepositoRequest request);
 
     @Operation(summary = "Abre uma conta para um cliente")
     @ApiResponses({
