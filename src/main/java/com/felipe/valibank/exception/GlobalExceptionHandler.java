@@ -5,6 +5,7 @@ import com.felipe.valibank.cliente.exception.ClienteJaExisteException;
 import com.felipe.valibank.conta.exception.ContaJaExisteException;
 import com.felipe.valibank.conta.exception.ContaInativaException;
 import com.felipe.valibank.conta.exception.ContaNaoEncontradaException;
+import com.felipe.valibank.conta.exception.SaldoInsuficienteException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -48,6 +49,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ContaInativaException.class)
     public ResponseEntity<ApiErrorResponse> handleContaInativa(ContaInativaException exception) {
+        return resposta(HttpStatus.UNPROCESSABLE_CONTENT, exception.getMessage(), List.of());
+    }
+
+    @ExceptionHandler(SaldoInsuficienteException.class)
+    public ResponseEntity<ApiErrorResponse> handleSaldoInsuficiente(SaldoInsuficienteException exception) {
         return resposta(HttpStatus.UNPROCESSABLE_CONTENT, exception.getMessage(), List.of());
     }
 

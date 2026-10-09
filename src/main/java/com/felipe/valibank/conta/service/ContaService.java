@@ -10,6 +10,7 @@ import com.felipe.valibank.conta.entity.StatusConta;
 import com.felipe.valibank.conta.exception.ContaJaExisteException;
 import com.felipe.valibank.conta.exception.ContaInativaException;
 import com.felipe.valibank.conta.exception.ContaNaoEncontradaException;
+import com.felipe.valibank.conta.exception.SaldoInsuficienteException;
 import com.felipe.valibank.conta.mapper.ContaMapper;
 import com.felipe.valibank.conta.repository.ContaRepository;
 import com.felipe.valibank.movimentacao.entity.Movimentacao;
@@ -42,12 +43,7 @@ public class ContaService {
 
     @Transactional
     public ContaResponse depositar(Long id, BigDecimal valor) {
-        Conta conta = contaRepository.findById(id)
-                .orElseThrow(() -> new ContaNaoEncontradaException(id));
-
-        if (conta.getStatus() != StatusConta.ATIVA) {
-            throw new ContaInativaException(id);
-        }
+        Conta conta = obterContaAtiva(id);
 
         conta.setSaldo(conta.getSaldo().add(valor));
         movimentacaoRepository.save(Movimentacao.builder()
@@ -58,6 +54,26 @@ public class ContaService {
                 .build());
 
         log.info("Depósito realizado na contaId={} no valor={}", id, valor);
+        return contaMapper.toResponse(conta);
+    }
+
+    @Transactional
+    public ContaResponse sacar(Long id, BigDecimal valor) {
+        Conta conta = obterContaAtiva(id);
+
+        if (conta.getSaldo().compareTo(valor) < 0) {
+            throw new SaldoInsuficienteException(id);
+        }
+
+        conta.setSaldo(conta.getSaldo().subtract(valor));
+        movimentacaoRepository.save(Movimentacao.builder()
+                .conta(conta)
+                .tipo(TipoMovimentacao.SAQUE)
+                .valor(valor)
+                .dataMovimentacao(OffsetDateTime.now())
+                .build());
+
+        log.info("Saque realizado na contaId={} no valor={}", id, valor);
         return contaMapper.toResponse(conta);
     }
 
@@ -86,5 +102,15 @@ public class ContaService {
             log.warn("Tentativa de abrir segunda conta para clienteId={}", request.clienteId());
             throw new ContaJaExisteException();
         }
+    }
+
+    private Conta obterContaAtiva(Long id) {
+        Conta conta = contaRepository.findById(id)
+                .orElseThrow(() -> new ContaNaoEncontradaException(id));
+
+        if (conta.getStatus() != StatusConta.ATIVA) {
+            throw new ContaInativaException(id);
+        }
+        return conta;
     }
 }
