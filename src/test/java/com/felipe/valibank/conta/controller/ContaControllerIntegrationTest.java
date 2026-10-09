@@ -65,6 +65,81 @@ class ContaControllerIntegrationTest {
     }
 
     @Test
+    void deveSacarDeContaAtivaERegistrarMovimentacao() throws Exception {
+        Conta conta = criarConta(StatusConta.ATIVA, new BigDecimal("100.00"));
+
+        mockMvc.perform(post("/api/contas/{id}/saques", conta.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"valor\":50.50}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.saldo").value(49.50));
+
+        assertThat(contaRepository.findById(conta.getId()).orElseThrow().getSaldo())
+                .isEqualByComparingTo("49.50");
+        assertThat(movimentacaoRepository.count()).isEqualTo(1);
+        assertThat(movimentacaoRepository.findAll().getFirst())
+                .extracting(movimentacao -> movimentacao.getConta().getId(), movimentacao -> movimentacao.getTipo(), movimentacao -> movimentacao.getValor())
+                .containsExactly(conta.getId(), TipoMovimentacao.SAQUE, new BigDecimal("50.50"));
+    }
+
+    @Test
+    void deveRetornarBadRequestESemAlteracoesParaValorDeSaqueInvalido() throws Exception {
+        Conta conta = criarConta(StatusConta.ATIVA, new BigDecimal("100.00"));
+
+        mockMvc.perform(post("/api/contas/{id}/saques", conta.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"valor\":0}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/contas/{id}/saques", conta.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"valor\":-1.00}"))
+                .andExpect(status().isBadRequest());
+
+        assertThat(contaRepository.findById(conta.getId()).orElseThrow().getSaldo())
+                .isEqualByComparingTo("100.00");
+        assertThat(movimentacaoRepository.count()).isZero();
+    }
+
+    @Test
+    void deveImpedirSaqueComSaldoInsuficienteSemAlteracoes() throws Exception {
+        Conta conta = criarConta(StatusConta.ATIVA, new BigDecimal("20.00"));
+
+        mockMvc.perform(post("/api/contas/{id}/saques", conta.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"valor\":50.00}"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.mensagem").value("Saldo insuficiente para saque na conta: " + conta.getId()));
+
+        assertThat(contaRepository.findById(conta.getId()).orElseThrow().getSaldo())
+                .isEqualByComparingTo("20.00");
+        assertThat(movimentacaoRepository.count()).isZero();
+    }
+
+    @Test
+    void deveRetornarNotFoundParaSaqueEmContaInexistente() throws Exception {
+        mockMvc.perform(post("/api/contas/{id}/saques", 999L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"valor\":50.00}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.mensagem").value("Conta não encontrada: 999"));
+    }
+
+    @Test
+    void deveImpedirSaqueEmContaInativaSemAlteracoes() throws Exception {
+        Conta conta = criarConta(StatusConta.INATIVA, new BigDecimal("100.00"));
+
+        mockMvc.perform(post("/api/contas/{id}/saques", conta.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"valor\":50.00}"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.mensagem").value("Conta inativa: " + conta.getId()));
+
+        assertThat(contaRepository.findById(conta.getId()).orElseThrow().getSaldo())
+                .isEqualByComparingTo("100.00");
+        assertThat(movimentacaoRepository.count()).isZero();
+    }
+
+    @Test
     void deveDepositarEmContaAtivaERegistrarMovimentacao() throws Exception {
         Conta conta = criarConta(StatusConta.ATIVA, new BigDecimal("100.00"));
 
