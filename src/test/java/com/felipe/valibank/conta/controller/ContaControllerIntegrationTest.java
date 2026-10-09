@@ -65,6 +65,48 @@ class ContaControllerIntegrationTest {
     }
 
     @Test
+    void deveRetornarDepositosESaquesNoExtratoEmOrdemCronologica() throws Exception {
+        Conta conta = criarConta(StatusConta.ATIVA, new BigDecimal("100.00"));
+
+        mockMvc.perform(post("/api/contas/{id}/depositos", conta.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"valor\":50.00}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/contas/{id}/saques", conta.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"valor\":30.00}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/contas/{id}/extrato", conta.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].tipo").value("DEPOSITO"))
+                .andExpect(jsonPath("$[0].valor").value(50.00))
+                .andExpect(jsonPath("$[0].dataMovimentacao").exists())
+                .andExpect(jsonPath("$[1].tipo").value("SAQUE"))
+                .andExpect(jsonPath("$[1].valor").value(30.00))
+                .andExpect(jsonPath("$[1].dataMovimentacao").exists());
+    }
+
+    @Test
+    void deveRetornarExtratoVazioParaContaSemMovimentacoes() throws Exception {
+        Conta conta = criarConta(StatusConta.ATIVA, BigDecimal.ZERO);
+
+        mockMvc.perform(get("/api/contas/{id}/extrato", conta.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void deveRetornarNotFoundParaExtratoDeContaInexistente() throws Exception {
+        mockMvc.perform(get("/api/contas/{id}/extrato", 999L))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.mensagem").value("Conta não encontrada: 999"));
+    }
+
+    @Test
     void deveSacarDeContaAtivaERegistrarMovimentacao() throws Exception {
         Conta conta = criarConta(StatusConta.ATIVA, new BigDecimal("100.00"));
 
