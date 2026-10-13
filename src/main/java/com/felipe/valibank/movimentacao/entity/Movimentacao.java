@@ -33,7 +33,7 @@ public class Movimentacao {
     private Conta conta;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 30)
     private TipoMovimentacao tipo;
 
     @Column(nullable = false, precision = 19, scale = 2)
