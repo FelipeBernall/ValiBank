@@ -50,8 +50,8 @@ class TransferenciaServiceTest {
         TransferenciaRequest request = new TransferenciaRequest(1L, 2L, new BigDecimal("50.00"));
         ContaResponse origemResponse = response(1L, "50.00");
         ContaResponse destinoResponse = response(2L, "70.00");
-        when(contaRepository.findById(1L)).thenReturn(Optional.of(origem));
-        when(contaRepository.findById(2L)).thenReturn(Optional.of(destino));
+        when(contaRepository.findByIdComBloqueio(1L)).thenReturn(Optional.of(origem));
+        when(contaRepository.findByIdComBloqueio(2L)).thenReturn(Optional.of(destino));
         when(contaMapper.toResponse(origem)).thenReturn(origemResponse);
         when(contaMapper.toResponse(destino)).thenReturn(destinoResponse);
 
@@ -73,8 +73,8 @@ class TransferenciaServiceTest {
     void deveImpedirTransferenciaComSaldoInsuficienteSemAlterarSaldosOuMovimentacoes() {
         Conta origem = contaAtiva("20.00");
         Conta destino = contaAtiva("10.00");
-        when(contaRepository.findById(1L)).thenReturn(Optional.of(origem));
-        when(contaRepository.findById(2L)).thenReturn(Optional.of(destino));
+        when(contaRepository.findByIdComBloqueio(1L)).thenReturn(Optional.of(origem));
+        when(contaRepository.findByIdComBloqueio(2L)).thenReturn(Optional.of(destino));
 
         assertThatThrownBy(() -> transferenciaService.transferir(new TransferenciaRequest(1L, 2L, new BigDecimal("50.00"))))
                 .isInstanceOf(SaldoInsuficienteException.class)
@@ -91,7 +91,7 @@ class TransferenciaServiceTest {
                 .isInstanceOf(TransferenciaParaMesmaContaException.class)
                 .hasMessage("A conta de origem e destino devem ser diferentes: 1");
 
-        verify(contaRepository, never()).findById(any());
+        verify(contaRepository, never()).findByIdComBloqueio(any());
         verify(movimentacaoRepository, never()).save(any());
     }
 
@@ -100,8 +100,8 @@ class TransferenciaServiceTest {
         Conta origem = contaAtiva("100.00");
         Conta destino = contaAtiva("20.00");
         destino.setStatus(StatusConta.INATIVA);
-        when(contaRepository.findById(1L)).thenReturn(Optional.of(origem));
-        when(contaRepository.findById(2L)).thenReturn(Optional.of(destino));
+        when(contaRepository.findByIdComBloqueio(1L)).thenReturn(Optional.of(origem));
+        when(contaRepository.findByIdComBloqueio(2L)).thenReturn(Optional.of(destino));
 
         assertThatThrownBy(() -> transferenciaService.transferir(new TransferenciaRequest(1L, 2L, BigDecimal.TEN)))
                 .isInstanceOf(ContaInativaException.class)

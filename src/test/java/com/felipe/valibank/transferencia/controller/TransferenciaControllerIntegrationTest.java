@@ -24,6 +24,11 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -149,10 +154,47 @@ class TransferenciaControllerIntegrationTest {
         assertThat(movimentacaoRepository.count()).isZero();
     }
 
+    @Test
+    void deveImpedirQueTransferenciasConcorrentesUsemOMesmoSaldoDaOrigem() throws Exception {
+        Conta origem = criarConta(StatusConta.ATIVA, "100.00");
+        Conta primeiroDestino = criarConta(StatusConta.ATIVA, "0.00");
+        Conta segundoDestino = criarConta(StatusConta.ATIVA, "0.00");
+        CyclicBarrier inicioSimultaneo = new CyclicBarrier(2);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+
+        try {
+            Future<Integer> primeiraTransferencia = executor.submit(
+                    () -> executarTransferenciaConcorrente(origem.getId(), primeiroDestino.getId(), inicioSimultaneo));
+            Future<Integer> segundaTransferencia = executor.submit(
+                    () -> executarTransferenciaConcorrente(origem.getId(), segundoDestino.getId(), inicioSimultaneo));
+
+            assertThat(List.of(primeiraTransferencia.get(), segundaTransferencia.get()))
+                    .containsExactlyInAnyOrder(200, 422);
+        } finally {
+            executor.shutdownNow();
+        }
+
+        BigDecimal saldoPrimeiroDestino = contaRepository.findById(primeiroDestino.getId()).orElseThrow().getSaldo();
+        BigDecimal saldoSegundoDestino = contaRepository.findById(segundoDestino.getId()).orElseThrow().getSaldo();
+        assertThat(contaRepository.findById(origem.getId()).orElseThrow().getSaldo()).isEqualByComparingTo("20.00");
+        assertThat(saldoPrimeiroDestino.add(saldoSegundoDestino)).isEqualByComparingTo("80.00");
+        assertThat(movimentacaoRepository.findAll())
+                .extracting(Movimentacao::getTipo)
+                .containsExactlyInAnyOrder(TipoMovimentacao.TRANSFERENCIA_SAIDA, TipoMovimentacao.TRANSFERENCIA_ENTRADA);
+    }
+
     private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder transferencia(Long origemId, Long destinoId, String valor) {
         return post("/api/transferencias")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"contaOrigemId\":%d,\"contaDestinoId\":%d,\"valor\":%s}".formatted(origemId, destinoId, valor));
+    }
+
+    private int executarTransferenciaConcorrente(Long origemId, Long destinoId, CyclicBarrier inicioSimultaneo) throws Exception {
+        inicioSimultaneo.await();
+        return mockMvc.perform(transferencia(origemId, destinoId, "80.00"))
+                .andReturn()
+                .getResponse()
+                .getStatus();
     }
 
     private void assertSaldosEMovimentacoesInalterados(Conta origem, String saldoOrigem, Conta destino, String saldoDestino) {

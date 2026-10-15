@@ -54,7 +54,7 @@ class ContaServiceTest {
         conta.setSaldo(new BigDecimal("100.00"));
         conta.setStatus(StatusConta.ATIVA);
         ContaResponse response = new ContaResponse(10L, 1000001L, new BigDecimal("49.50"), StatusConta.ATIVA, OffsetDateTime.now(), 1L);
-        when(contaRepository.findById(10L)).thenReturn(Optional.of(conta));
+        when(contaRepository.findByIdComBloqueio(10L)).thenReturn(Optional.of(conta));
         when(contaMapper.toResponse(conta)).thenReturn(response);
 
         ContaResponse resultado = contaService.sacar(10L, new BigDecimal("50.50"));
@@ -73,7 +73,7 @@ class ContaServiceTest {
         Conta conta = new Conta();
         conta.setSaldo(new BigDecimal("20.00"));
         conta.setStatus(StatusConta.ATIVA);
-        when(contaRepository.findById(10L)).thenReturn(Optional.of(conta));
+        when(contaRepository.findByIdComBloqueio(10L)).thenReturn(Optional.of(conta));
 
         assertThatThrownBy(() -> contaService.sacar(10L, new BigDecimal("50.00")))
                 .isInstanceOf(SaldoInsuficienteException.class)
@@ -85,7 +85,7 @@ class ContaServiceTest {
 
     @Test
     void deveImpedirSaqueEmContaInexistente() {
-        when(contaRepository.findById(10L)).thenReturn(Optional.empty());
+        when(contaRepository.findByIdComBloqueio(10L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> contaService.sacar(10L, BigDecimal.TEN))
                 .isInstanceOf(ContaNaoEncontradaException.class)
@@ -99,7 +99,7 @@ class ContaServiceTest {
         Conta conta = new Conta();
         conta.setSaldo(BigDecimal.TEN);
         conta.setStatus(StatusConta.INATIVA);
-        when(contaRepository.findById(10L)).thenReturn(Optional.of(conta));
+        when(contaRepository.findByIdComBloqueio(10L)).thenReturn(Optional.of(conta));
 
         assertThatThrownBy(() -> contaService.sacar(10L, BigDecimal.TEN))
                 .isInstanceOf(ContaInativaException.class)
@@ -115,7 +115,7 @@ class ContaServiceTest {
         conta.setSaldo(new BigDecimal("100.00"));
         conta.setStatus(StatusConta.ATIVA);
         ContaResponse response = new ContaResponse(10L, 1000001L, new BigDecimal("150.50"), StatusConta.ATIVA, OffsetDateTime.now(), 1L);
-        when(contaRepository.findById(10L)).thenReturn(Optional.of(conta));
+        when(contaRepository.findByIdComBloqueio(10L)).thenReturn(Optional.of(conta));
         when(contaMapper.toResponse(conta)).thenReturn(response);
 
         ContaResponse resultado = contaService.depositar(10L, new BigDecimal("50.50"));
@@ -132,7 +132,7 @@ class ContaServiceTest {
 
     @Test
     void deveImpedirDepositoEmContaInexistente() {
-        when(contaRepository.findById(10L)).thenReturn(Optional.empty());
+        when(contaRepository.findByIdComBloqueio(10L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> contaService.depositar(10L, BigDecimal.TEN))
                 .isInstanceOf(ContaNaoEncontradaException.class)
@@ -146,7 +146,7 @@ class ContaServiceTest {
         Conta conta = new Conta();
         conta.setSaldo(BigDecimal.TEN);
         conta.setStatus(StatusConta.INATIVA);
-        when(contaRepository.findById(10L)).thenReturn(Optional.of(conta));
+        when(contaRepository.findByIdComBloqueio(10L)).thenReturn(Optional.of(conta));
 
         assertThatThrownBy(() -> contaService.depositar(10L, BigDecimal.TEN))
                 .isInstanceOf(ContaInativaException.class)
