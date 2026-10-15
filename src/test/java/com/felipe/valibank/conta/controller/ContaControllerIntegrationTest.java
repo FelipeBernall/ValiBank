@@ -23,6 +23,11 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -182,6 +187,27 @@ class ContaControllerIntegrationTest {
     }
 
     @Test
+    void deveImpedirQueSaquesConcorrentesUsemOMesmoSaldo() throws Exception {
+        Conta conta = criarConta(StatusConta.ATIVA, new BigDecimal("100.00"));
+        CyclicBarrier inicioSimultaneo = new CyclicBarrier(2);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+
+        try {
+            Future<Integer> primeiroSaque = executor.submit(() -> executarSaqueConcorrente(conta.getId(), inicioSimultaneo));
+            Future<Integer> segundoSaque = executor.submit(() -> executarSaqueConcorrente(conta.getId(), inicioSimultaneo));
+
+            assertThat(List.of(primeiroSaque.get(), segundoSaque.get()))
+                    .containsExactlyInAnyOrder(200, 422);
+        } finally {
+            executor.shutdownNow();
+        }
+
+        assertThat(contaRepository.findById(conta.getId()).orElseThrow().getSaldo())
+                .isEqualByComparingTo("20.00");
+        assertThat(movimentacaoRepository.count()).isEqualTo(1);
+    }
+
+    @Test
     void deveDepositarEmContaAtivaERegistrarMovimentacao() throws Exception {
         Conta conta = criarConta(StatusConta.ATIVA, new BigDecimal("100.00"));
 
@@ -197,6 +223,27 @@ class ContaControllerIntegrationTest {
         assertThat(movimentacaoRepository.findAll().getFirst())
                 .extracting(movimentacao -> movimentacao.getConta().getId(), movimentacao -> movimentacao.getTipo(), movimentacao -> movimentacao.getValor())
                 .containsExactly(conta.getId(), TipoMovimentacao.DEPOSITO, new BigDecimal("50.50"));
+    }
+
+    @Test
+    void deveSomarDepositosConcorrentesSemPerderAtualizacao() throws Exception {
+        Conta conta = criarConta(StatusConta.ATIVA, new BigDecimal("100.00"));
+        CyclicBarrier inicioSimultaneo = new CyclicBarrier(2);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+
+        try {
+            Future<Integer> primeiroDeposito = executor.submit(() -> executarDepositoConcorrente(conta.getId(), inicioSimultaneo));
+            Future<Integer> segundoDeposito = executor.submit(() -> executarDepositoConcorrente(conta.getId(), inicioSimultaneo));
+
+            assertThat(List.of(primeiroDeposito.get(), segundoDeposito.get()))
+                    .containsExactly(200, 200);
+        } finally {
+            executor.shutdownNow();
+        }
+
+        assertThat(contaRepository.findById(conta.getId()).orElseThrow().getSaldo())
+                .isEqualByComparingTo("120.00");
+        assertThat(movimentacaoRepository.count()).isEqualTo(2);
     }
 
     @Test
@@ -339,6 +386,26 @@ class ContaControllerIntegrationTest {
         cliente.setTelefone("11999999999");
         cliente.setDataNascimento(LocalDate.of(1990, 1, 1));
         return cliente;
+    }
+
+    private int executarSaqueConcorrente(Long contaId, CyclicBarrier inicioSimultaneo) throws Exception {
+        inicioSimultaneo.await();
+        return mockMvc.perform(post("/api/contas/{id}/saques", contaId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"valor\":80.00}"))
+                .andReturn()
+                .getResponse()
+                .getStatus();
+    }
+
+    private int executarDepositoConcorrente(Long contaId, CyclicBarrier inicioSimultaneo) throws Exception {
+        inicioSimultaneo.await();
+        return mockMvc.perform(post("/api/contas/{id}/depositos", contaId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"valor\":10.00}"))
+                .andReturn()
+                .getResponse()
+                .getStatus();
     }
 
     private Conta criarConta(StatusConta status, BigDecimal saldo) {

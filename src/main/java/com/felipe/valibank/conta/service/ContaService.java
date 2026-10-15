@@ -105,7 +105,7 @@ public class ContaService {
     }
 
     private Conta obterContaAtiva(Long id) {
-        Conta conta = contaRepository.findById(id)
+        Conta conta = contaRepository.findByIdComBloqueio(id)
                 .orElseThrow(() -> new ContaNaoEncontradaException(id));
 
         if (conta.getStatus() != StatusConta.ATIVA) {

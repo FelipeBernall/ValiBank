@@ -34,8 +34,9 @@ public class TransferenciaService {
     public TransferenciaResponse transferir(TransferenciaRequest request) {
         validarContasDiferentes(request);
 
-        Conta contaOrigem = obterContaAtiva(request.contaOrigemId());
-        Conta contaDestino = obterContaAtiva(request.contaDestinoId());
+        ContasDaTransferencia contas = obterContasAtivasComBloqueio(request);
+        Conta contaOrigem = contas.origem();
+        Conta contaDestino = contas.destino();
 
         if (contaOrigem.getSaldo().compareTo(request.valor()) < 0) {
             throw new SaldoInsuficienteException(request.contaOrigemId(), "transferência");
@@ -69,17 +70,35 @@ public class TransferenciaService {
         }
     }
 
-    private Conta obterContaAtiva(Long id) {
-        Conta conta = contaRepository.findById(id)
-                .orElseThrow(() -> new ContaNaoEncontradaException(id));
+    private ContasDaTransferencia obterContasAtivasComBloqueio(TransferenciaRequest request) {
+        Long primeiroId = Math.min(request.contaOrigemId(), request.contaDestinoId());
+        Long segundoId = Math.max(request.contaOrigemId(), request.contaDestinoId());
 
+        Conta primeiraConta = obterContaComBloqueio(primeiroId);
+        Conta segundaConta = obterContaComBloqueio(segundoId);
+        Conta contaOrigem = request.contaOrigemId().equals(primeiroId) ? primeiraConta : segundaConta;
+        Conta contaDestino = request.contaDestinoId().equals(primeiroId) ? primeiraConta : segundaConta;
+
+        validarContaAtiva(contaOrigem, request.contaOrigemId());
+        validarContaAtiva(contaDestino, request.contaDestinoId());
+        return new ContasDaTransferencia(contaOrigem, contaDestino);
+    }
+
+    private Conta obterContaComBloqueio(Long id) {
+        return contaRepository.findByIdComBloqueio(id)
+                .orElseThrow(() -> new ContaNaoEncontradaException(id));
+    }
+
+    private void validarContaAtiva(Conta conta, Long id) {
         if (conta.getStatus() != StatusConta.ATIVA) {
             throw new ContaInativaException(id);
         }
-        return conta;
     }
 
     private ContaResponse toResponse(Conta conta) {
         return contaMapper.toResponse(conta);
+    }
+
+    private record ContasDaTransferencia(Conta origem, Conta destino) {
     }
 }
