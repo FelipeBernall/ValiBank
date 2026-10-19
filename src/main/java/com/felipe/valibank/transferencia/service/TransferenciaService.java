@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -45,15 +46,22 @@ public class TransferenciaService {
         contaOrigem.setSaldo(contaOrigem.getSaldo().subtract(request.valor()));
         contaDestino.setSaldo(contaDestino.getSaldo().add(request.valor()));
         OffsetDateTime dataMovimentacao = OffsetDateTime.now();
+        UUID transferenciaId = UUID.randomUUID();
 
         movimentacaoRepository.save(Movimentacao.builder()
                 .conta(contaOrigem)
+                .contaOrigem(contaOrigem)
+                .contaDestino(contaDestino)
+                .transferenciaId(transferenciaId)
                 .tipo(TipoMovimentacao.TRANSFERENCIA_SAIDA)
                 .valor(request.valor())
                 .dataMovimentacao(dataMovimentacao)
                 .build());
         movimentacaoRepository.save(Movimentacao.builder()
                 .conta(contaDestino)
+                .contaOrigem(contaOrigem)
+                .contaDestino(contaDestino)
+                .transferenciaId(transferenciaId)
                 .tipo(TipoMovimentacao.TRANSFERENCIA_ENTRADA)
                 .valor(request.valor())
                 .dataMovimentacao(dataMovimentacao)
@@ -61,7 +69,7 @@ public class TransferenciaService {
 
         log.info("Transferência realizada da contaOrigemId={} para contaDestinoId={} no valor={}",
                 request.contaOrigemId(), request.contaDestinoId(), request.valor());
-        return new TransferenciaResponse(toResponse(contaOrigem), toResponse(contaDestino));
+        return new TransferenciaResponse(transferenciaId, toResponse(contaOrigem), toResponse(contaDestino));
     }
 
     private void validarContasDiferentes(TransferenciaRequest request) {

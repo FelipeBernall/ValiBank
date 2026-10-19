@@ -38,8 +38,10 @@ class ExtratoServiceTest {
     void deveRetornarMovimentacoesEmOrdemCronologica() {
         Movimentacao deposito = Movimentacao.builder().build();
         Movimentacao saque = Movimentacao.builder().build();
-        MovimentacaoResponse depositoResponse = new MovimentacaoResponse(TipoMovimentacao.DEPOSITO, BigDecimal.TEN, OffsetDateTime.now().minusHours(1));
-        MovimentacaoResponse saqueResponse = new MovimentacaoResponse(TipoMovimentacao.SAQUE, BigDecimal.ONE, OffsetDateTime.now());
+        MovimentacaoResponse depositoResponse = new MovimentacaoResponse(TipoMovimentacao.DEPOSITO, BigDecimal.TEN,
+                OffsetDateTime.now().minusHours(1), null, null, null);
+        MovimentacaoResponse saqueResponse = new MovimentacaoResponse(TipoMovimentacao.SAQUE, BigDecimal.ONE,
+                OffsetDateTime.now(), null, null, null);
         when(contaRepository.existsById(10L)).thenReturn(true);
         when(movimentacaoRepository.findByContaIdOrderByDataMovimentacaoAsc(10L)).thenReturn(List.of(deposito, saque));
         when(movimentacaoMapper.toResponse(deposito)).thenReturn(depositoResponse);

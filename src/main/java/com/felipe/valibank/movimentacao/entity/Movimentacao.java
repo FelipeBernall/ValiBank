@@ -17,6 +17,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.UUID;
 
 @Getter
 @NoArgsConstructor
@@ -32,6 +33,17 @@ public class Movimentacao {
     @JoinColumn(name = "conta_id", nullable = false)
     private Conta conta;
 
+    @ManyToOne
+    @JoinColumn(name = "conta_origem_id")
+    private Conta contaOrigem;
+
+    @ManyToOne
+    @JoinColumn(name = "conta_destino_id")
+    private Conta contaDestino;
+
+    @Column(name = "transferencia_id")
+    private UUID transferenciaId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private TipoMovimentacao tipo;
@@ -43,8 +55,12 @@ public class Movimentacao {
     private OffsetDateTime dataMovimentacao;
 
     @Builder
-    private Movimentacao(Conta conta, TipoMovimentacao tipo, BigDecimal valor, OffsetDateTime dataMovimentacao) {
+    private Movimentacao(Conta conta, Conta contaOrigem, Conta contaDestino, UUID transferenciaId,
+                         TipoMovimentacao tipo, BigDecimal valor, OffsetDateTime dataMovimentacao) {
         this.conta = conta;
+        this.contaOrigem = contaOrigem;
+        this.contaDestino = contaDestino;
+        this.transferenciaId = transferenciaId;
         this.tipo = tipo;
         this.valor = valor;
         this.dataMovimentacao = dataMovimentacao;

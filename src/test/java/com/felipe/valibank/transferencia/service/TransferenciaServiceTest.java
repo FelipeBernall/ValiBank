@@ -59,14 +59,19 @@ class TransferenciaServiceTest {
 
         ArgumentCaptor<Movimentacao> movimentacoes = ArgumentCaptor.forClass(Movimentacao.class);
         verify(movimentacaoRepository, org.mockito.Mockito.times(2)).save(movimentacoes.capture());
-        assertThat(resultado).isEqualTo(new TransferenciaResponse(origemResponse, destinoResponse));
+        assertThat(resultado.transferenciaId()).isNotNull();
+        assertThat(resultado.contaOrigem()).isEqualTo(origemResponse);
+        assertThat(resultado.contaDestino()).isEqualTo(destinoResponse);
         assertThat(origem.getSaldo()).isEqualByComparingTo("50.00");
         assertThat(destino.getSaldo()).isEqualByComparingTo("70.00");
         assertThat(movimentacoes.getAllValues())
-                .extracting(Movimentacao::getConta, Movimentacao::getTipo, Movimentacao::getValor)
+                .extracting(Movimentacao::getConta, Movimentacao::getContaOrigem, Movimentacao::getContaDestino,
+                        Movimentacao::getTipo, Movimentacao::getValor, Movimentacao::getTransferenciaId)
                 .containsExactly(
-                        org.assertj.core.groups.Tuple.tuple(origem, TipoMovimentacao.TRANSFERENCIA_SAIDA, new BigDecimal("50.00")),
-                        org.assertj.core.groups.Tuple.tuple(destino, TipoMovimentacao.TRANSFERENCIA_ENTRADA, new BigDecimal("50.00")));
+                        org.assertj.core.groups.Tuple.tuple(origem, origem, destino, TipoMovimentacao.TRANSFERENCIA_SAIDA,
+                                new BigDecimal("50.00"), resultado.transferenciaId()),
+                        org.assertj.core.groups.Tuple.tuple(destino, origem, destino, TipoMovimentacao.TRANSFERENCIA_ENTRADA,
+                                new BigDecimal("50.00"), resultado.transferenciaId()));
     }
 
     @Test
