@@ -79,6 +79,7 @@ class TransferenciaControllerIntegrationTest {
 
         mockMvc.perform(transferencia(origem.getId(), destino.getId(), "50.00"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.transferenciaId").isNotEmpty())
                 .andExpect(jsonPath("$.contaOrigem.id").value(origem.getId()))
                 .andExpect(jsonPath("$.contaOrigem.saldo").value(50.00))
                 .andExpect(jsonPath("$.contaDestino.id").value(destino.getId()))
@@ -86,11 +87,20 @@ class TransferenciaControllerIntegrationTest {
 
         assertThat(contaRepository.findById(origem.getId()).orElseThrow().getSaldo()).isEqualByComparingTo("50.00");
         assertThat(contaRepository.findById(destino.getId()).orElseThrow().getSaldo()).isEqualByComparingTo("70.00");
-        assertThat(movimentacaoRepository.findAll())
+        List<Movimentacao> movimentacoes = movimentacaoRepository.findAll();
+        assertThat(movimentacoes)
                 .extracting(movimentacao -> movimentacao.getConta().getId(), Movimentacao::getTipo, Movimentacao::getValor)
                 .containsExactlyInAnyOrder(
                         org.assertj.core.groups.Tuple.tuple(origem.getId(), TipoMovimentacao.TRANSFERENCIA_SAIDA, new BigDecimal("50.00")),
                         org.assertj.core.groups.Tuple.tuple(destino.getId(), TipoMovimentacao.TRANSFERENCIA_ENTRADA, new BigDecimal("50.00")));
+        assertThat(movimentacoes)
+                .allSatisfy(movimentacao -> {
+                    assertThat(movimentacao.getTransferenciaId()).isNotNull();
+                    assertThat(movimentacao.getContaOrigem().getId()).isEqualTo(origem.getId());
+                    assertThat(movimentacao.getContaDestino().getId()).isEqualTo(destino.getId());
+                });
+        assertThat(movimentacoes.getFirst().getTransferenciaId())
+                .isEqualTo(movimentacoes.getLast().getTransferenciaId());
     }
 
     @Test
