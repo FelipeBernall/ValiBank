@@ -28,4 +28,3 @@ jobs:
 
       - name: Compilar e executar testes
         run: ./mvnw --batch-mode verify
-,,
