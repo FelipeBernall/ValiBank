@@ -129,6 +129,18 @@ class TransferenciaControllerIntegrationTest {
     }
 
     @Test
+    void deveRetornarErroPadronizadoParaTipoNumericoIncompativel() throws Exception {
+        mockMvc.perform(post("/api/transferencias")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"contaOrigemId\":\"invalido\",\"contaDestinoId\":2,\"valor\":10.00}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.mensagem").value("Corpo da requisição inválido"))
+                .andExpect(jsonPath("$.erros").isEmpty());
+    }
+
+    @Test
     void deveImpedirTransferenciaParaContaInexistenteSemAlteracoes() throws Exception {
         Conta origem = criarConta(StatusConta.ATIVA, "100.00");
 

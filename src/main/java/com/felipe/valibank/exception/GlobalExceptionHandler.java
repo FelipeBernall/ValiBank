@@ -9,6 +9,7 @@ import com.felipe.valibank.conta.exception.SaldoInsuficienteException;
 import com.felipe.valibank.transferencia.exception.TransferenciaParaMesmaContaException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -26,6 +27,11 @@ public class GlobalExceptionHandler {
                 .map(this::formatarErro)
                 .toList();
         return resposta(HttpStatus.BAD_REQUEST, "Dados da requisição são inválidos", erros);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiErrorResponse> handleHttpMessageNotReadable(HttpMessageNotReadableException exception) {
+        return resposta(HttpStatus.BAD_REQUEST, "Corpo da requisição inválido", List.of());
     }
 
     @ExceptionHandler(ClienteJaExisteException.class)

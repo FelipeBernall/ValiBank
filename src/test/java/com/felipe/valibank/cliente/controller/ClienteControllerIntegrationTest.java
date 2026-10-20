@@ -99,6 +99,32 @@ class ClienteControllerIntegrationTest {
     }
 
     @Test
+    void deveRetornarErroPadronizadoParaJsonMalformado() throws Exception {
+        mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Maria Silva\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.mensagem").value("Corpo da requisição inválido"))
+                .andExpect(jsonPath("$.erros").isEmpty());
+    }
+
+    @Test
+    void deveRetornarErroPadronizadoParaDataComFormatoInvalido() throws Exception {
+        mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nome":"Maria Silva","cpf":"52998224725","email":"maria@email.com","telefone":"11999999999","dataNascimento":"1990-99-99"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.mensagem").value("Corpo da requisição inválido"))
+                .andExpect(jsonPath("$.erros").isEmpty());
+    }
+
+    @Test
     void deveRetornarBadRequestParaTelefoneComQuantidadeInvalidaDeDigitos() throws Exception {
         mockMvc.perform(post("/api/clientes")
                         .contentType(MediaType.APPLICATION_JSON)
