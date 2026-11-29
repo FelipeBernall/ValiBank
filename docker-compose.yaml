@@ -3,11 +3,11 @@ services:
     image: postgres:17-alpine
     container_name: valibank-postgres
     environment:
-      POSTGRES_DB: ${DB_NAME:-valibank}
-      POSTGRES_USER: ${DB_USERNAME:-valibank}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-valibank}
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "${DB_PORT:-5433}:5432"
+      - "127.0.0.1:${DB_PORT}:5432"
     volumes:
       - valibank-postgres-data:/var/lib/postgresql/data
     healthcheck:
